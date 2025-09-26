@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>JWT Blog App</title>
+</head>
+<body>
+  <h2>Register</h2>
+  <form id="registerForm">
+    <input type="text" id="name" placeholder="Name" required><br>
+    <input type="email" id="regEmail" placeholder="Email" required><br>
+    <input type="password" id="regPassword" placeholder="Password" required><br>
+    <button type="submit">Register</button>
+  </form>
+
+  <h2>Login</h2>
+  <form id="loginForm">
+    <input type="email" id="loginEmail" placeholder="Email" required><br>
+    <input type="password" id="loginPassword" placeholder="Password" required><br>
+    <button type="submit">Login</button>
+  </form>
+
+  <h2>Create Blog</h2>
+  <form id="blogForm">
+    <input type="text" id="title" placeholder="Title" required><br>
+    <textarea id="content" placeholder="Content" required></textarea><br>
+    <button type="submit">Post Blog</button>
+  </form>
+
+  <h2>All Blogs</h2>
+  <div id="blogs"></div>
+
+  <script>
+    let token = "";
+
+    document.getElementById("registerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: document.getElementById("name").value,
+          email: document.getElementById("regEmail").value,
+          password: document.getElementById("regPassword").value
+        })
+      });
+      alert(await res.text());
+    });
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("loginEmail").value,
+          password: document.getElementById("loginPassword").value
+        })
+      });
+      const data = await res.json();
+      token = data.token;
+      alert("Logged in! Token stored.");
+    });
+
+    document.getElementById("blogForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch("/api/blogs", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + token
+        },
+        body: JSON.stringify({
+          title: document.getElementById("title").value,
+          content: document.getElementById("content").value
+        })
+      });
+      const blog = await res.json();
+      alert("Blog posted!");
+      loadBlogs();
+    });
+
+    async function loadBlogs() {
+      const res = await fetch("/api/blogs");
+      const blogs = await res.json();
+      document.getElementById("blogs").innerHTML = blogs.map(b => `
+        <div>
+          <h3>${b.title}</h3>
+          <p>${b.content}</p>
+          <small>By: ${b.author?.name || "Unknown"}</small>
+        </div>
+      `).join("");
+    }
+
+    loadBlogs();
+  </script>
+</body>
+</html>
